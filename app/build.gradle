@@ -25,6 +25,12 @@ android {
         }
     }
 
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/NOTICE.md', 'META-INF/LICENSE.md']
+        }
+    }
+
     java {
         toolchain {
             languageVersion = JavaLanguageVersion.of(11)
@@ -86,8 +92,8 @@ dependencies {
     kapt "com.google.dagger:hilt-android-compiler:2.44"
     kapt "com.google.dagger:hilt-compiler:2.44"
 
-    implementation 'com.sun.mail:android-mail:1.6.0'
-    implementation 'com.sun.mail:android-activation:1.6.0'
+    implementation 'com.sun.mail:android-mail:1.6.8'
+    implementation 'com.sun.mail:android-activation:1.6.8'
 
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.1.3'

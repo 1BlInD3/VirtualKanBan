@@ -69,14 +69,17 @@ class SQL(private val sqlMessage: SQLAlert) {
 
     @SuppressLint("SimpleDateFormat")
     fun checkRightSql(code: String, context: MainActivity) {
-        val connection: Connection
         Class.forName("net.sourceforge.jtds.jdbc.Driver")
         try {
-            connection = DriverManager.getConnection(connectionString)
+            val connection: Connection = DriverManager.getConnection(connectionString)
             val statement: PreparedStatement =
                 connection.prepareStatement(res.getString(R.string.jog))
             statement.setString(1, code)
             val resultSet: ResultSet = statement.executeQuery()
+
+            var userHasRight = false
+            var isValidUser = false
+
             if (!resultSet.next()) {
                 val statement2 =
                     connection.prepareStatement("SELECT [Key1] FROM [Fusetech].[dbo].[DolgKodok] WHERE Key1 = ?")
@@ -87,55 +90,68 @@ class SQL(private val sqlMessage: SQLAlert) {
                         context.setAlert("Nincs jogosultságod belépni")
                         context.loginFragment?.stopSpinning()
                     }
+                    try { connection.close() } catch (_: Exception) {}
+                    return
                 } else {
-                    context.loadMenuFragment(false)
-                    context.loginFragment = null
-                    MainActivity.hasRight = false
-                    val statement1 = connection.prepareStatement(res.getString(R.string.kutyuLogin))
-                    statement1.setString(1, code)
-                    statement1.setString(2, context.getMacAddr())
-                    statement1.executeUpdate()
+                    isValidUser = true
+                    userHasRight = false
                 }
             } else {
                 if (resultSet.getInt("Jog") == 1) {
-                    context.loadMenuFragment(true)
-                    context.loginFragment = null
-                    MainActivity.hasRight = true
+                    isValidUser = true
+                    userHasRight = true
+                } else {
+                    isValidUser = true
+                    userHasRight = false
+                }
+            }
+
+            if (isValidUser) {
+                try {
                     val statement1 = connection.prepareStatement(res.getString(R.string.kutyuLogin))
                     statement1.setString(1, code)
                     statement1.setString(2, context.getMacAddr())
                     statement1.executeUpdate()
-                } else {
-                    context.loadMenuFragment(false)
+                } catch (e: Exception) {
+                    Log.e(TAG, "kutyuLogin update error: ", e)
+                }
+
+                CoroutineScope(Dispatchers.Main).launch {
+                    MainActivity.hasRight = userHasRight
                     context.loginFragment = null
-                    MainActivity.hasRight = false
+                    context.loadMenuFragment(userHasRight)
                 }
             }
+
             try {
-                if (File(context.getExternalFilesDir(null), "LOG.txt").exists()) {
+                val logFile = File(context.getExternalFilesDir(null), "LOG.txt")
+                if (logFile.exists()) {
                     val email = Email()
                     val save = SaveFile()
-                    email.sendEmail(
-                        "KutyuLOG@mersen.com",  "laszlo.fazekas@mersen.com",
-                        context.getMacAddr(),
-                        save.readLog(File(context.getExternalFilesDir(null), "LOG.txt"))
-                    )
-                    File(context.getExternalFilesDir(null), "LOG.txt").delete()
-                    connection.close()
+                    val logContent = save.readLog(logFile)
+                    logFile.delete()
+                    try {
+                        email.sendEmail(
+                            "KutyuLOG@mersen.com", "laszlo.fazekas@mersen.com",
+                            context.getMacAddr(),
+                            logContent
+                        )
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to send log email: ", e)
+                    }
                 }
             } catch (e: Exception) {
-                context.setAlert("$e")
-                writeLog(e.stackTraceToString(), "arg1 $code")
-                connection.close()
-
+                Log.e(TAG, "Error checking LOG.txt: ", e)
+            } finally {
+                try { connection.close() } catch (_: Exception) {}
             }
         } catch (e: Exception) {
-            Log.d(TAG, "Nincs kapcsolat")
+            Log.d(TAG, "Nincs kapcsolat: $e")
             CoroutineScope(Dispatchers.Main).launch {
                 context.loginFragment?.stopSpinning()
-                context.loginFragment?.setId("Hiaba lépett fel a feldolgozás során $e")
-                writeLog(e.stackTraceToString(), "arg1 $code")
+                context.loginFragment?.setId("Hiba lépett fel a feldolgozás során: $e")
             }
+            writeLog(e.stackTraceToString(), "arg1 $code")
         }
     }
 

@@ -6,21 +6,21 @@ import javax.mail.internet.*
 
 class Email {
     fun sendEmail(emailFrom: String, emailTo: String, subject: String, text: String) {
-        val props = Properties()
-        props["mail.smtp.host"] = "smtp.mersen.fr"
-        props["mail.smtp.port"] = "25"
-        val session = Session.getInstance(props)
+        val currentThread = Thread.currentThread()
+        val oldClassLoader = currentThread.contextClassLoader
         try {
+            currentThread.contextClassLoader = Email::class.java.classLoader
+            val props = Properties()
+            props["mail.smtp.host"] = "smtp.mersen.fr"
+            props["mail.smtp.port"] = "25"
+            val session = Session.getInstance(props)
+
             val mimeMessage = MimeMessage(session)
             mimeMessage.setFrom(InternetAddress(emailFrom))
             mimeMessage.setRecipients(
                 Message.RecipientType.TO,
                 InternetAddress.parse(emailTo, false)
             )
-            /*mimeMessage.setRecipients(
-                Message.RecipientType.CC,
-                InternetAddress.parse(emailCC, false)
-            )*/
             mimeMessage.setText(text)
             mimeMessage.subject = subject
             mimeMessage.sentDate = Date()
@@ -31,6 +31,8 @@ class Email {
             smtpTransport.close()
         } catch (messagingException: MessagingException) {
             messagingException.printStackTrace()
+        } finally {
+            currentThread.contextClassLoader = oldClassLoader
         }
     }
 }

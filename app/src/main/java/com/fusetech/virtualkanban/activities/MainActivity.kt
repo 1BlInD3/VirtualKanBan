@@ -28,6 +28,7 @@ import com.honeywell.aidc.*
 import com.honeywell.aidc.BarcodeReader.BarcodeListener
 import com.fusetech.virtualkanban.databinding.ActivityMainBinding
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.launch
@@ -617,9 +618,11 @@ class MainActivity : AppCompatActivity(),
     }
 
     fun loadMenuFragment(hasRight: Boolean?) {
-        menuFragment = MenuFragment.newInstance(hasRight)
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.frame_container, menuFragment!!, "MENU").commit()
+        CoroutineScope(Dispatchers.Main).launch {
+            menuFragment = MenuFragment.newInstance(hasRight)
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.frame_container, menuFragment!!, "MENU").commit()
+        }
     }
 
     fun loadCikklekerdezesFragment() {
@@ -995,18 +998,19 @@ class MainActivity : AppCompatActivity(),
     }
 
     fun setAlert(text: String) {
-        val builder = AlertDialog.Builder(this@MainActivity)
-        builder.setTitle("Figyelem")
-            .setMessage(text)
-        builder.setPositiveButton("OK") { _, _ ->
-            hideSystemUI()
+        CoroutineScope(Main).launch {
+            val builder = AlertDialog.Builder(this@MainActivity)
+            builder.setTitle("Figyelem")
+                .setMessage(text)
+            builder.setPositiveButton("OK") { _, _ ->
+                hideSystemUI()
+            }
+            builder.setOnCancelListener {
+                hideSystemUI()
+            }
+            builder.create()
+            builder.show().getButton(DialogInterface.BUTTON_POSITIVE).requestFocus()
         }
-        //builder.setCancelable(false)
-        builder.setOnCancelListener {
-            hideSystemUI()
-        }
-        builder.create()
-        builder.show().getButton(DialogInterface.BUTTON_POSITIVE).requestFocus()
     }
 
     override fun setValue(value: String) {
