@@ -7,6 +7,6 @@ data class KihelyezesKontenerElemek(
     val megjegyzes2: String,
     val intrem: String,
     val igenyelve: String,
-    val kiadva: Int,
+    val kiadva: Double,
     val kontenerID: Int
 )

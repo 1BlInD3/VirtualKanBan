@@ -74,7 +74,7 @@ class KihelyezesListaFragment : Fragment(), KihelyezesKontenerAdapter.Kihelyezes
                     var b = 0
                     for (i in 0 until myList.size) {
                         isSent = false
-                        if (myList[i].kiadva != 0) {
+                        if (myList[i].kiadva != 0.0) {
                             b++
                             mainActivity?.sendKihelyezesXmlData(
                                 myList[i].vonalkod,

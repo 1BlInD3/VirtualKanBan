@@ -41,7 +41,7 @@ class KihelyezesKontenerAdapter(val lista: ArrayList<KihelyezesKontenerElemek>, 
 
     override fun onBindViewHolder(holder: KihelyezesViewHolder, position: Int) {
         val currentItem = lista[position]
-        if (lista[position].kiadva == 0) {
+        if (lista[position].kiadva == 0.0) {
             Log.d("BVH", "onBindViewHolder: PIROS")
             holder.itemView.setBackgroundResource(R.drawable.text_red_selector)
             holder.cikkszam.setTextColor(Color.parseColor("#FFFFFF"))

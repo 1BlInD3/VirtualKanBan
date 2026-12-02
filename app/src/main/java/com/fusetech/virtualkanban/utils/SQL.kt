@@ -2472,7 +2472,7 @@ class SQL(private val sqlMessage: SQLAlert) {
                     val intrem = resultSet.getString("InternRem1")
                     val igeny = resultSet.getDouble("igenyelt_mennyiseg")
                     val igenyelve = igeny.toString() + " " + resultSet.getString("Unit")
-                    val kiadva = resultSet.getInt("mozgatott_mennyiseg")
+                    val kiadva = resultSet.getDouble("mozgatott_mennyiseg")
                     val kontenerID = resultSet.getInt("kontener_id")
                     myList.add(
                         KihelyezesKontenerElemek(

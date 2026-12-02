@@ -31,13 +31,14 @@ import java.util.*
 import java.util.regex.Pattern
 import kotlin.collections.ArrayList
 
-private var igenyList: ArrayList<IgenyItem> = ArrayList()
-private var igenyReveresed: ArrayList<IgenyItem> = ArrayList()
 private const val TAG = "TobbletKontenerOsszeall"
 private lateinit var sendBinCode2: TobbletKontenerOsszeallitasaFragment.SendBinCode2
 
 @Suppress("UNCHECKED_CAST")
 class TobbletKontenerOsszeallitasaFragment : Fragment(), IgenyItemAdapter.IgenyItemClick {
+
+    private var igenyList: ArrayList<IgenyItem> = ArrayList()
+    private var igenyReveresed: ArrayList<IgenyItem> = ArrayList()
 
     private  var kontenerText: TextView? = null
     private  var progressBar: ProgressBar? = null
@@ -171,79 +172,81 @@ class TobbletKontenerOsszeallitasaFragment : Fragment(), IgenyItemAdapter.IgenyI
             polcTextIgeny?.setText("")
         }
         mennyiseg_igeny2?.setOnClickListener {
-            if(mainActivity?.isWifiConnected()!!){
-                MainActivity.wifiInfo = mainActivity?.getMacAndSignalStrength()!!
-            }
-            if(mennyiseg_igeny2?.text?.trim().toString().toDouble() <= maxQty) {
-
-                if (cikkItem_igeny?.text?.isNotEmpty()!! && mennyiseg_igeny2?.text?.trim()
-                        .toString().toDouble() > 0
-                ) {
-                   /* maxQty -= mennyiseg_igeny2?.text?.trim().toString().toDouble()
-                    maxErtek?.text = "$maxQty"*/
-                    val konti =
-                        kontenerText!!.text.trim().substring(4, kontenerText!!.text.trim().length)
-                    igenyList.add(
-                        IgenyItem(
-                            cikkItem_igeny?.text.toString().trim(),
-                            megjegyzes1_igeny!!.text.toString().trim(),
-                            mennyiseg_igeny2?.text.toString().trim()
-                        )
-                    )
-                    if (igenyList.size == 1) {
-                        igenyReveresed.clear()
-                        igenyReveresed.add(
+            if (mennyiseg_igeny2?.isEnabled == false) return@setOnClickListener
+            mennyiseg_igeny2?.isEnabled = false
+            try {
+                if (mainActivity?.isWifiConnected()!!) {
+                    MainActivity.wifiInfo = mainActivity?.getMacAndSignalStrength()!!
+                }
+                val enteredQty = mennyiseg_igeny2?.text?.trim().toString().toDoubleOrNull() ?: 0.0
+                if (enteredQty <= maxQty) {
+                    if (cikkItem_igeny?.text?.isNotEmpty()!! && enteredQty > 0) {
+                        val konti =
+                            kontenerText!!.text.trim().substring(4, kontenerText!!.text.trim().length)
+                        igenyList.add(
                             IgenyItem(
-                                igenyList[0].cikkszam,
-                                igenyList[0].megnevezes,
-                                igenyList[0].mennyiseg
+                                cikkItem_igeny?.text.toString().trim(),
+                                megjegyzes1_igeny!!.text.toString().trim(),
+                                mennyiseg_igeny2?.text.toString().trim()
                             )
                         )
-                        recyclerView?.adapter?.notifyDataSetChanged()
-                        cikkItem_igeny?.isFocusable = true
-                        cikkItem_igeny?.isFocusableInTouchMode = true
-                        cikkItem_igeny?.requestFocus()
-                        cikkItem_igeny?.selectAll()
-                    } else if (igenyList.size > 1) {
-                        igenyReveresed.clear()
-                        for (i in igenyList.size downTo 1) {
+                        if (igenyList.size == 1) {
+                            igenyReveresed.clear()
                             igenyReveresed.add(
                                 IgenyItem(
-                                    igenyList[i - 1].cikkszam,
-                                    igenyList[i - 1].megnevezes,
-                                    igenyList[i - 1].mennyiseg
+                                    igenyList[0].cikkszam,
+                                    igenyList[0].megnevezes,
+                                    igenyList[0].mennyiseg
                                 )
                             )
+                            recyclerView?.adapter?.notifyDataSetChanged()
+                            cikkItem_igeny?.isFocusable = true
+                            cikkItem_igeny?.isFocusableInTouchMode = true
+                            cikkItem_igeny?.requestFocus()
+                            cikkItem_igeny?.selectAll()
+                        } else if (igenyList.size > 1) {
+                            igenyReveresed.clear()
+                            for (i in igenyList.size downTo 1) {
+                                igenyReveresed.add(
+                                    IgenyItem(
+                                        igenyList[i - 1].cikkszam,
+                                        igenyList[i - 1].megnevezes,
+                                        igenyList[i - 1].mennyiseg
+                                    )
+                                )
+                            }
+                            recyclerView?.adapter?.notifyDataSetChanged()
+                            cikkItem_igeny?.isFocusable = true
+                            cikkItem_igeny?.isFocusableInTouchMode = true
+                            cikkItem_igeny?.requestFocus()
+                            cikkItem_igeny?.selectAll()
                         }
-                        recyclerView?.adapter?.notifyDataSetChanged()
-                        cikkItem_igeny?.isFocusable = true
-                        cikkItem_igeny?.isFocusableInTouchMode = true
-                        cikkItem_igeny?.requestFocus()
-                        cikkItem_igeny?.selectAll()
+
+                        sendBinCode2.sendDetails2(
+                            cikkItem_igeny?.text.toString().trim(),
+                            enteredQty,
+                            polcTextIgeny?.text.toString().trim(),
+                            unit_igeny2?.text.toString(),
+                            konti
+                        )
+                    } else {
+                        mainActivity?.setAlert("Rendes mennyiséget vigyél fel!")
+                        mennyiseg_igeny2?.isFocusable = true
+                        mennyiseg_igeny2?.isFocusableInTouchMode = true
+                        cikkItem_igeny?.isFocusable = false
+                        cikkItem_igeny?.isFocusableInTouchMode = false
+                        mennyiseg_igeny2?.selectAll()
                     }
-                    sendBinCode2.sendDetails2(
-                        cikkItem_igeny?.text.toString().trim(),
-                        mennyiseg_igeny2?.text.toString().toDouble(),
-                        polcTextIgeny?.text.toString().trim(),
-                        unit_igeny2?.text.toString(),
-                        konti
-                    )
                 } else {
-                    mainActivity?.setAlert("Rendes mennyiséget vigyél fel!")
+                    mainActivity?.setAlert("Többet akarsz kivenni mint a polcon lévő mennyiség")
                     mennyiseg_igeny2?.isFocusable = true
                     mennyiseg_igeny2?.isFocusableInTouchMode = true
                     cikkItem_igeny?.isFocusable = false
                     cikkItem_igeny?.isFocusableInTouchMode = false
                     mennyiseg_igeny2?.selectAll()
-                    //mennyiseg_igeny2?.requestFocus()
                 }
-            }else{
-                mainActivity?.setAlert("Többet akarsz kivenni mint a polcon lévő mennyiség")
-                mennyiseg_igeny2?.isFocusable = true
-                mennyiseg_igeny2?.isFocusableInTouchMode = true
-                cikkItem_igeny?.isFocusable = false
-                cikkItem_igeny?.isFocusableInTouchMode = false
-                mennyiseg_igeny2?.selectAll()
+            } finally {
+                mennyiseg_igeny2?.isEnabled = true
             }
         }
 
@@ -416,6 +419,8 @@ class TobbletKontenerOsszeallitasaFragment : Fragment(), IgenyItemAdapter.IgenyI
 
     @SuppressLint("NotifyDataSetChanged")
     fun getDataFromList() {
+        igenyList.clear()
+        igenyReveresed.clear()
         val myList: ArrayList<IgenyItem> =
             arguments?.getSerializable("TOBBLET") as ArrayList<IgenyItem>
         if (myList.size == 0) {

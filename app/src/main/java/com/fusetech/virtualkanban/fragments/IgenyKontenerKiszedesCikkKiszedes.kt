@@ -314,9 +314,7 @@ class IgenyKontenerKiszedesCikkKiszedes : Fragment(), PolcLocationAdapter.PolcIt
                     polc?.requestFocus()
                     bejelentes?.visibility = View.GONE
                 }
-            } else if (mennyiseg?.text?.trim().toString().isNotEmpty() && mennyiseg?.text?.trim()
-                    .toString().toDouble() == 0.0
-            ) {
+            } else if (mennyiseg?.text?.trim().toString().isNotEmpty() && mennyiseg?.text?.trim().toString().toDouble() == 0.0) {
                 val builder = AlertDialog.Builder(myView?.context!!)
                 builder.setTitle("Üres polc?")
                 builder.setMessage("A ${polc?.text?.trim()} polc valóban üres?")
@@ -326,9 +324,7 @@ class IgenyKontenerKiszedesCikkKiszedes : Fragment(), PolcLocationAdapter.PolcIt
                             "KanBan@mersen.com",
                             "ml_keszlet-modositas.kpv@mersen.com",
                             "Üres polc bejelentés",
-                            "A ${polc?.text?.trim()} elvileg üres. A Scala szerint a ${
-                                cikkEdit?.text.toString().trim()
-                            } cikkből ${
+                            "A ${polc?.text?.trim()} elvileg üres. A Scala szerint a ${cikkEdit?.text.toString().trim()} cikkből ${
                                 getPolcValue(polc?.text?.trim().toString())
                             } ${unit?.text?.trim()} van rajta "
                         )
@@ -508,22 +504,20 @@ class IgenyKontenerKiszedesCikkKiszedes : Fragment(), PolcLocationAdapter.PolcIt
         val cikk = cikkEdit?.text.toString().trim()
         val unity = unit!!.text.trim()
         Log.d(TAG, "polcItemClick: MEGNYOMTAM")
-        if (cikkEdit?.text.toString().isNotEmpty() && polc?.text.toString().trim().isNotEmpty()) {
+        if(cikkEdit?.text.toString().isNotEmpty() && polc?.text.toString().trim().isNotEmpty()){
             val builder = AlertDialog.Builder(myView!!.context)
             builder.setTitle("Figyelem")
             builder.setMessage("A $cikk cikk nincs a $bin polcon?")
-            builder.setPositiveButton("Igen") { _, _ ->
+            builder.setPositiveButton("Igen"){_,_ ->
                 CoroutineScope(IO).launch {
-                    email.sendEmail(
-                        "KanBan@mersen.com",
+                    email.sendEmail("KanBan@mersen.com",
                         "ml_keszlet-modositas.kpv@mersen.com",
                         "Készletkorrekció",
-                        "A $bin polcon a $cikk cikk $qty $unity nem található"
-                    )
+                        "A $bin polcon a $cikk cikk $qty $unity nem található")
                 }
                 removeFromList(bin)
             }
-            builder.setNegativeButton("Nem") { _, _ ->
+            builder.setNegativeButton("Nem"){_,_ ->
             }
             builder.create()
             builder.show()
@@ -746,76 +740,49 @@ class IgenyKontenerKiszedesCikkKiszedes : Fragment(), PolcLocationAdapter.PolcIt
             CoroutineScope(Main).launch {
                 progress?.visibility = View.VISIBLE
             }
-            async {
-                mainActivity!!.insertDataToRaktarTetel(
-                    c,
+            mainActivity!!.insertDataToRaktarTetel(c, a, "02", b)
+            if (isSaved) {
+                isSent = false
+                xmlData.sendXmlData(
+                    cikk,
+                    b,
                     a,
                     "02",
-                    b
+                    "21",
+                    sz0x
                 )
-            }.await()
-            if (isSaved) {
-                CoroutineScope(Main).launch {
-                    igenyeltMennyiseg -= a
-                    igeny!!.setText(igenyeltMennyiseg.toString())
-                    for (i in 0 until itemLocationList.size) {
-                        if (itemLocationList[i].polc?.trim() == b) {
-                            itemLocationList[i].mennyiseg =
-                                (itemLocationList[i].mennyiseg.toString()
-                                    .toDouble() - a).toString()
+                if (isSent) {
+                    CoroutineScope(Main).launch {
+                        igenyeltMennyiseg -= a
+                        if (kotlin.math.abs(igenyeltMennyiseg) < 0.0001) {
+                            igenyeltMennyiseg = 0.0
                         }
-                    }
-                    //TÖMBBE ÍRÁS
-                    if (tempLocations.size == 0) {
-                        tempLocations.add(
-                            PolcLocation(
-                                b,
-                                a.toString()
-                            )
-                        )
-                    } else {
-                        for (i in 0 until tempLocations.size) {
-                            if (tempLocations[i].polc == b) {
-                                tempLocations[i].mennyiseg =
-                                    (tempLocations[i].mennyiseg.toString()
-                                        .toDouble() + a).toString()
-                                osszeadva = true
+                        igeny!!.setText(igenyeltMennyiseg.toString())
+                        for (i in 0 until itemLocationList.size) {
+                            if (itemLocationList[i].polc?.trim() == b) {
+                                val curVal = itemLocationList[i].mennyiseg.toString().toDoubleOrNull() ?: 0.0
+                                val newVal = kotlin.math.round((curVal - a) * 100.0) / 100.0
+                                itemLocationList[i].mennyiseg = if (kotlin.math.abs(newVal) < 0.0001) "0.0" else newVal.toString()
                             }
                         }
-                        if (!osszeadva) {
-                            tempLocations.add(
-                                PolcLocation(
-                                    b,
-                                    a.toString()
-                                )
-                            )
-                        }
-                    }
-                    // megnézni, hogy kész e az igény
-                    if (igenyeltMennyiseg <= 0.0) {
-                        CoroutineScope(Main).launch {
-                            MainActivity.progress.visibility = View.VISIBLE
-                        }
-                        isUpdated = false
-                        CoroutineScope(IO).launch {
-                            async {
-                                Log.d(
-                                    "IOTHREAD",
-                                    "onCreateView: ${Thread.currentThread().name}"
-                                )
-                                for (i in 0 until tempLocations.size) {
-                                    isSent = false
-                                    xmlData.sendXmlData(
-                                        cikk,
-                                        tempLocations[i].polc,
-                                        tempLocations[i].mennyiseg?.toDouble(),
-                                        "02",
-                                        "21",
-                                        sz0x
-                                    )
+                        //TÖMBBE ÍRÁS
+                        if (tempLocations.size == 0) {
+                            tempLocations.add(PolcLocation(b, a.toString()))
+                        } else {
+                            for (i in 0 until tempLocations.size) {
+                                if (tempLocations[i].polc == b) {
+                                    val curTemp = tempLocations[i].mennyiseg.toString().toDoubleOrNull() ?: 0.0
+                                    tempLocations[i].mennyiseg = (kotlin.math.round((curTemp + a) * 100.0) / 100.0).toString()
+                                    osszeadva = true
                                 }
-                            }.await()
-                            if (isSent) {
+                            }
+                            if (!osszeadva) {
+                                tempLocations.add(PolcLocation(b, a.toString()))
+                            }
+                        }
+                        // megnézni, hogy kész e az igény
+                        if (igenyeltMennyiseg <= 0.0) {
+                            CoroutineScope(IO).launch {
                                 try {
                                     mainActivity!!.checkIfContainerIsDone(d, c, "02", b)
                                     mainActivity!!.updateItemStatus(c, 3)
@@ -826,47 +793,30 @@ class IgenyKontenerKiszedesCikkKiszedes : Fragment(), PolcLocationAdapter.PolcIt
                                         mainActivity!!.setAlert("isSent után\n $e")
                                     }
                                 }
-                                Log.d(
-                                    "IOTHREAD",
-                                    "onCreateView: ${Thread.currentThread().name}"
-                                )
-                                //mainActivity!!.loadMenuFragment(true)
                                 try {
-                                    mainActivity?.igenyKontenerKiszedesCikkKiszedes =
-                                        null
+                                    mainActivity?.igenyKontenerKiszedesCikkKiszedes = null
                                     mainActivity!!.loadKoztes()
-                                    mainActivity!!.checkIfContainerStatus(
-                                        k
-                                    )
+                                    mainActivity!!.checkIfContainerStatus(k)
                                 } catch (e: Exception) {
                                     Log.d(TAG, "onCreateView: $e")
                                 }
-
-                            } else {
-                                //kitörölni az utolsó tranzakciót
-                                sql.deleteKontenerRaktarTetel(c)
-                                CoroutineScope(Main).launch {
-                                    MainActivity.progress.visibility = View.GONE
-                                    mainActivity!!.setAlert("Hiba volt az XML feltöltésnél")
-                                }
-                                mainActivity?.igenyKontenerKiszedesCikkKiszedes = null
-                                mainActivity!!.loadKoztes()
-                                mainActivity!!.checkIfContainerStatus(
-                                    k
-                                )
                             }
-                            Log.d(TAG, "onCreateView: LEFUTOTT")
+                        } else {
+                            Log.d(TAG, "onCreateView: Frissíteni a táblákat")
+                            CoroutineScope(IO).launch {
+                                mainActivity!!.checkIfContainerIsDone(d, c, "02", b)
+                            }
                         }
-
-                    } else {
-                        Log.d(TAG, "onCreateView: Frissíteni a táblákat")
-                        CoroutineScope(IO).launch {
-                            mainActivity!!.checkIfContainerIsDone(d, c, "02", b)
-                        }
+                        locationRecycler?.adapter?.notifyDataSetChanged()
+                        lezar?.isVisible = true
+                        mennyiseg?.isEnabled = true
                     }
-                    locationRecycler?.adapter?.notifyDataSetChanged()
-                    lezar?.isVisible = true
-                    mennyiseg?.isEnabled = true
+                } else {
+                    sql.deleteKontenerRaktarTetel(c)
+                    CoroutineScope(Main).launch {
+                        MainActivity.progress.visibility = View.GONE
+                        mainActivity!!.setAlert("Hiba volt az XML feltöltésnél")
+                    }
                 }
             }
             CoroutineScope(Main).launch {
